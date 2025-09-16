@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>村庄保卫战 - 类我的世界游戏</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Minecraft', sans-serif;
+            background-color: #1a1a1a;
+            color: white;
+            overflow: hidden;
+        }
+        
+        @font-face {
+            font-family: 'Minecraft';
+            src: url('https://fonts.cdnfonts.com/css/minecraft-4') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #555;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            background-color: #7cbb69;
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .ui-overlay > * {
+            pointer-events: auto;
+        }
+        
+        .health-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .health-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="red"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>');
+        }
+        
+        .health-fill {
+            height: 12px;
+            background-color: #ff4444;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        
+        .health-background {
+            width: 100px;
+            height: 12px;
+            background-color: #333;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .coins-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .coin-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="gold"><circle cx="12" cy="12" r="10"/><path d="M12 6v12l8.42 4.21L22 18.5V5.5l-1.58 2.71L12 6z"/></svg>');
+        }
+        
+        .inventory {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .inventory-slot {
+            width: 48px;
+            height: 48px;
+            margin: 0 4px;
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .inventory-slot.active {
+            border-color: #ffcc00;
+        }
+        
+        .inventory-item {
+            max-width: 36px;
+            max-height: 36px;
+        }
+        
+        .item-count {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 14px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 0 4px;
+            border-radius: 2px;
+        }
+        
+        .game-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 24px;
+            border-radius: 8px;
+            border: 2px solid #555;
+            text-align: center;
+            width: 400px;
+            max-width: 90%;
+        }
+        
+        .game-title {
+            font-size: 32px;
+            margin-bottom: 16px;
+            color: #ffcc00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .menu-button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background-color: #444;
+            color: white;
+            border: 2px solid #555;
+            border-radius: 4px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .menu-button:hover {
+            background-color: #666;
+            border-color: #ffcc00;
+        }
+        
+        .game-over {
+            display: none;
+        }
+        
+        .village-status {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .villager-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-right: 4px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="%23ffdb58"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4z"/></svg>');
+        }
+        
+        .building {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .building:hover {
+            transform: scale(1.1);
+        }
+        
+        .building.enchantment-table {
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+        
+        .building.anvil {
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+        
+        .building.smithing-table {
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+        
+        .building.wishing-well {
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D');
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+        
+        .modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            padding: 24px;
+            border-radius: 8px;
+            border: 2px solid #555;
+            width: 500px;
+            max-width: 90%;
+            z-index: 100;
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+            color: #ffcc00;
+            text-align: center;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #888;
+            transition: color 0.3s ease;
+        }
+        
+        .modal-close:hover {
+            color: white;
+        }
+        
+        .trading-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .trade-item {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .trade-item:hover {
+            background-color: #444;
+            border-color: #ffcc00;
+        }
+        
+        .trade-item img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 8px;
+        }
+        
+        .trade-cost {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: gold;
+        }
+        
+        .enchantment-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .enchantment-option {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .enchantment-option:hover {
+            background-color: #444;
+            border-color: #ffcc00;
+        }
+        
+        .enchantment-level {
+            font-size: 12px;
+            color: #55ffff;
+            margin-bottom: 4px;
+        }
+        
+        .enchantment-name {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .enchantment-cost {
+            font-size: 12px;
+            color: gold;
+        }
+        
+        .smithing-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .smithing-option {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .smithing-option:hover {
+            background-color: #444;
+            border-color: #ffcc00;
+        }
+        
+        .smithing-option img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 8px;
+        }
+        
+        .smithing-materials {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        
+        .smithing-material {
+            display: flex;
+            align-items: center;
+            margin: 0 4px;
+        }
+        
+        .smithing-material img {
+            width: 24px;
+            height: 24px;
+            margin-right: 4px;
+        }
+        
+        .wishing-well-content {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .wishing-well-items {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .wishing-well-item {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            padding: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .wishing-well-item:hover {
+            background-color: #444;
+            border-color: #ffcc00;
+        }
+        
+        .wishing-well-item img {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .wishing-well-result {
+            margin-top: 16px;
+            padding: 8px;
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .anvil-content {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .anvil-items {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .anvil-item {
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            padding: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .anvil-item:hover {
+            background-color: #444;
+            border-color: #ffcc00;
+        }
+        
+        .anvil-item img {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .anvil-result {
+            margin-top: 16px;
+            padding: 8px;
+            background-color: #333;
+            border: 2px solid #555;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .wave-info {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .wave-number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #55ffff;
+        }
+        
+        .next-wave {
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .mob-counter {
+            position: absolute;
+            top: 120px;
+            right: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 2px solid #555;
+        }
+        
+        .mob-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-right: 4px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="%238b4513"><path d="M8 16s6-5.686 6-12A6 6 0 0 0 2 4c0 6.314 6 12 6 12zm0-14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>');
+        }
+        
+        /* 动画效果 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+        }
+        
+        .float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        /* 像素化效果 */
+        .pixelated {
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        
+        /* 游戏提示 */
+        .game-tooltip {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="600" class="pixelated"></canvas>
+        
+        <div class="ui-overlay">
+            <!-- 生命值条 -->
+            <div class="health-bar">
+                <div class="health-icon"></div>
+                <div class="health-background">
+                    <div class="health-fill" style="width: 100%;"></div>
+                </div>
+                <span id="healthText" class="ml-2">20/20</span>
+            </div>
+            
+            <!-- 硬币显示 -->
+            <div class="coins-display">
+                <div class="coin-icon"></div>
+                <span id="coinsText">0</span>
+            </div>
+            
+            <!-- 村庄状态 -->
+            <div class="village-status">
+                <span class="villager-icon"></span>
+                <span id="villagersText">村民: 10</span>
+            </div>
+            
+            <!-- 波次信息 -->
+            <div class="wave-info">
+                <div class="wave-number">波次: 1</div>
+                <div class="next-wave">下一波: 30秒</div>
+            </div>
+            
+            <!-- 怪物计数器 -->
+            <div class="mob-counter">
+                <span class="mob-icon"></span>
+                <span id="mobsText">怪物: 0/10</span>
+            </div>
+            
+            <!-- 物品栏 -->
+            <div class="inventory">
+                <div class="inventory-slot active">
+                    <img src="https://p3-doubao-search-sign.byteimg.com/labis/d7503deee36e33ee74650e4dc83a7305~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=segSZhK4yiKdjdHmy2nfKIWnrOs%3D" alt="木剑" class="inventory-item pixelated">
+                    <span class="item-count">1</span>
+                </div>
+                <div class="inventory-slot">
+                    <img src="https://p11-doubao-search-sign.byteimg.com/labis/0fb3ccfc8e940d5b2c7d0eff8458fe6a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=7z0Ap2S4qxCiTrf6MnJP2IQxeGE%3D" alt="面包" class="inventory-item pixelated">
+                    <span class="item-count">5</span>
+                </div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+                <div class="inventory-slot"></div>
+            </div>
+            
+            <!-- 游戏菜单 -->
+            <div id="mainMenu" class="game-menu">
+                <h1 class="game-title">村庄保卫战</h1>
+                <button id="startGame" class="menu-button">开始游戏</button>
+                <button id="showInstructions" class="menu-button">游戏说明</button>
+                <button id="showSettings" class="menu-button">设置</button>
+            </div>
+            
+            <!-- 游戏结束菜单 -->
+            <div id="gameOverMenu" class="game-menu game-over">
+                <h1 class="game-title">游戏结束</h1>
+                <p>所有村民都被怪物杀死了!</p>
+                <p>你的得分: <span id="finalScore">0</span></p>
+                <p>你坚持了 <span id="wavesSurvived">0</span> 波</p>
+                <button id="restartGame" class="menu-button">再来一次</button>
+                <button id="backToMain" class="menu-button">返回主菜单</button>
+            </div>
+            
+            <!-- 交易界面 -->
+            <div id="tradingModal" class="modal">
+                <span class="modal-close">&times;</span>
+                <h2 class="modal-title">与村民交易</h2>
+                <div class="trading-grid">
+                    <div class="trade-item">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/d7503deee36e33ee74650e4dc83a7305~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=segSZhK4yiKdjdHmy2nfKIWnrOs%3D" alt="木剑" class="pixelated">
+                        <div>木剑</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 10
+                        </div>
+                    </div>
+                    <div class="trade-item">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/71ca78ee667738780d1611de06118a2d~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=QBzr5sLJyFlkjdO3vpRUBpGsn8E%3D" alt="石剑" class="pixelated">
+                        <div>石剑</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 25
+                        </div>
+                    </div>
+                    <div class="trade-item">
+                        <img src="https://p11-doubao-search-sign.byteimg.com/labis/0fb3ccfc8e940d5b2c7d0eff8458fe6a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=7z0Ap2S4qxCiTrf6MnJP2IQxeGE%3D" alt="面包" class="pixelated">
+                        <div>面包 (5个)</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 5
+                        </div>
+                    </div>
+                    <div class="trade-item">
+                        <img src="https://p11-doubao-search-sign.byteimg.com/labis/26996b279e1500c07df885b43434fd1a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=wLRyxHe6XDOFbL7yFrEv8S8xs8c%3D" alt="苹果" class="pixelated">
+                        <div>苹果 (3个)</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 3
+                        </div>
+                    </div>
+                    <div class="trade-item">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/672a735ec4384d6c025a5b7928cb62c6~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=nwqvxwX7ALzr4OMwkrx96SccWtU%3D" alt="铁剑" class="pixelated">
+                        <div>铁剑</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 50
+                        </div>
+                    </div>
+                    <div class="trade-item">
+                        <img src="https://p11-doubao-search-sign.byteimg.com/labis/cf5faefdc391d3773bb43c232e448fa7~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=Bm%2FJ%2Fb7w26qSESJFNsPKq4R58IQ%3D" alt="钻石剑" class="pixelated">
+                        <div>钻石剑</div>
+                        <div class="trade-cost">
+                            <i class="fa fa-coins"></i> 100
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 附魔台界面 -->
+            <div id="enchantmentModal" class="modal">
+                <span class="modal-close">&times;</span>
+                <h2 class="modal-title">附魔台</h2>
+                <p class="text-center mb-4">选择一个物品进行附魔</p>
+                <div class="enchantment-options">
+                    <div class="enchantment-option">
+                        <div class="enchantment-level">I</div>
+                        <div class="enchantment-name">锋利</div>
+                        <div class="enchantment-cost">消耗: 50硬币</div>
+                    </div>
+                    <div class="enchantment-option">
+                        <div class="enchantment-level">I</div>
+                        <div class="enchantment-name">耐久</div>
+                        <div class="enchantment-cost">消耗: 40硬币</div>
+                    </div>
+                    <div class="enchantment-option">
+                        <div class="enchantment-level">I</div>
+                        <div class="enchantment-name">击退</div>
+                        <div class="enchantment-cost">消耗: 60硬币</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 锻造台界面 -->
+            <div id="smithingModal" class="modal">
+                <span class="modal-close">&times;</span>
+                <h2 class="modal-title">锻造台</h2>
+                <p class="text-center mb-4">升级你的装备</p>
+                <div class="smithing-options">
+                    <div class="smithing-option">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/71ca78ee667738780d1611de06118a2d~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=QBzr5sLJyFlkjdO3vpRUBpGsn8E%3D" alt="石剑" class="pixelated">
+                        <div>石剑 → 铁剑</div>
+                        <div class="smithing-materials">
+                            <div class="smithing-material">
+                                <img src="https://p3-doubao-search-sign.byteimg.com/labis/71ca78ee667738780d1611de06118a2d~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=QBzr5sLJyFlkjdO3vpRUBpGsn8E%3D" alt="石剑" class="pixelated">
+                                1
+                            </div>
+                            <div class="smithing-material">
+                                <i class="fa fa-coins"></i> 25
+                            </div>
+                        </div>
+                    </div>
+                    <div class="smithing-option">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/672a735ec4384d6c025a5b7928cb62c6~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=nwqvxwX7ALzr4OMwkrx96SccWtU%3D" alt="铁剑" class="pixelated">
+                        <div>铁剑 → 钻石剑</div>
+                        <div class="smithing-materials">
+                            <div class="smithing-material">
+                                <img src="https://p3-doubao-search-sign.byteimg.com/labis/672a735ec4384d6c025a5b7928cb62c6~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=nwqvxwX7ALzr4OMwkrx96SccWtU%3D" alt="铁剑" class="pixelated">
+                                1
+                            </div>
+                            <div class="smithing-material">
+                                <i class="fa fa-coins"></i> 50
+                            </div>
+                        </div>
+                    </div>
+                    <div class="smithing-option">
+                        <img src="https://p11-doubao-search-sign.byteimg.com/labis/cf5faefdc391d3773bb43c232e448fa7~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=Bm%2FJ%2Fb7w26qSESJFNsPKq4R58IQ%3D" alt="钻石剑" class="pixelated">
+                        <div>钻石剑 → 下界合金剑</div>
+                        <div class="smithing-materials">
+                            <div class="smithing-material">
+                                <img src="https://p11-doubao-search-sign.byteimg.com/labis/cf5faefdc391d3773bb43c232e448fa7~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=Bm%2FJ%2Fb7w26qSESJFNsPKq4R58IQ%3D" alt="钻石剑" class="pixelated">
+                                1
+                            </div>
+                            <div class="smithing-material">
+                                <i class="fa fa-coins"></i> 100
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 许愿池界面 -->
+            <div id="wishingWellModal" class="modal">
+                <span class="modal-close">&times;</span>
+                <h2 class="modal-title">许愿池</h2>
+                <p class="text-center mb-4">投入战利品提升最大生命值</p>
+                <div class="wishing-well-content">
+                    <p>当前最大生命值: <span id="currentMaxHealth">20</span></p>
+                    <p>投入战利品可以提升最大生命值!</p>
+                </div>
+                <div class="wishing-well-items">
+                    <div class="wishing-well-item">
+                        <img src="https://p11-doubao-search-sign.byteimg.com/labis/0fb3ccfc8e940d5b2c7d0eff8458fe6a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=7z0Ap2S4qxCiTrf6MnJP2IQxeGE%3D" alt="绿宝石" class="pixelated">
+                    </div>
+                </div>
+                <div class="wishing-well-result" id="wishingWellResult">
+                    <p>成功! 你的最大生命值提升到了 <span id="newMaxHealth">25</span>!</p>
+                </div>
+            </div>
+            
+            <!-- 铁砧界面 -->
+            <div id="anvilModal" class="modal">
+                <span class="modal-close">&times;</span>
+                <h2 class="modal-title">铁砧</h2>
+                <p class="text-center mb-4">修复你的装备</p>
+                <div class="anvil-content">
+                    <p>选择一个需要修复的装备</p>
+                </div>
+                <div class="anvil-items">
+                    <div class="anvil-item">
+                        <img src="https://p3-doubao-search-sign.byteimg.com/labis/d7503deee36e33ee74650e4dc83a7305~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=segSZhK4yiKdjdHmy2nfKIWnrOs%3D" alt="木剑" class="pixelated">
+                    </div>
+                </div>
+                <div class="anvil-result" id="anvilResult">
+                    <p>修复成功! 消耗了 <span id="repairCost">10</span> 硬币</p>
+                </div>
+            </div>
+            
+            <!-- 游戏提示 -->
+            <div id="gameTooltip" class="game-tooltip"></div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏常量
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 600;
+        const PLAYER_SPEED = 5;
+        const PLAYER_HEALTH = 20;
+        const MONSTER_SPEED = 2;
+        const MONSTER_HEALTH = 10;
+        const MONSTER_DAMAGE = 2;
+        const VILLAGER_HEALTH = 15;
+        const INITIAL_VILLAGERS = 10;
+        const WAVE_INTERVAL = 30000; // 30秒一波
+        const MONSTERS_PER_WAVE = 10;
+        const DIFFICULTY_SCALE = 1.1; // 每波难度提升10%
+        
+        // 游戏状态
+        let gameRunning = false;
+        let gameOver = false;
+        let currentWave = 1;
+        let monstersKilled = 0;
+        let monstersSpawned = 0;
+        let villagersAlive = INITIAL_VILLAGERS;
+        let coins = 0;
+        let playerHealth = PLAYER_HEALTH;
+        let playerMaxHealth = PLAYER_HEALTH;
+        let nextWaveTime = WAVE_INTERVAL;
+        let lastTime = 0;
+        let player = {
+            x: GAME_WIDTH / 2,
+            y: GAME_HEIGHT / 2,
+            width: 32,
+            height: 32,
+            health: playerHealth,
+            maxHealth: playerMaxHealth,
+            attack: 5,
+            defense: 0,
+            facing: 'right',
+            inventory: [
+                { id: 'wooden_sword', name: '木剑', count: 1, attack: 5, durability: 60, maxDurability: 60 },
+                { id: 'bread', name: '面包', count: 5, heal: 5 }
+            ],
+            selectedItem: 0
+        };
+        
+        // 游戏对象
+        let monsters = [];
+        let villagers = [];
+        let items = [];
+        let buildings = [];
+        let projectiles = [];
+        
+        // 键盘输入
+        const keys = {
+            w: false,
+            a: false,
+            s: false,
+            d: false,
+            space: false,
+            '1': false,
+            '2': false,
+            '3': false,
+            '4': false,
+            '5': false,
+            '6': false,
+            '7': false,
+            '8': false,
+            '9': false
+        };
+        
+        // 获取DOM元素
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const healthFill = document.querySelector('.health-fill');
+        const healthText = document.getElementById('healthText');
+        const coinsText = document.getElementById('coinsText');
+        const villagersText = document.getElementById('villagersText');
+        const mobsText = document.getElementById('mobsText');
+        const waveNumber = document.querySelector('.wave-number');
+        const nextWave = document.querySelector('.next-wave');
+        const mainMenu = document.getElementById('mainMenu');
+        const gameOverMenu = document.getElementById('gameOverMenu');
+        const finalScore = document.getElementById('finalScore');
+        const wavesSurvived = document.getElementById('wavesSurvived');
+        const startGameBtn = document.getElementById('startGame');
+        const showInstructionsBtn = document.getElementById('showInstructions');
+        const showSettingsBtn = document.getElementById('showSettings');
+        const restartGameBtn = document.getElementById('restartGame');
+        const backToMainBtn = document.getElementById('backToMain');
+        const inventorySlots = document.querySelectorAll('.inventory-slot');
+        const gameTooltip = document.getElementById('gameTooltip');
+        
+        // 模态框
+        const tradingModal = document.getElementById('tradingModal');
+        const enchantmentModal = document.getElementById('enchantmentModal');
+        const smithingModal = document.getElementById('smithingModal');
+        const wishingWellModal = document.getElementById('wishingWellModal');
+        const anvilModal = document.getElementById('anvilModal');
+        const modalCloseButtons = document.querySelectorAll('.modal-close');
+        
+        // 交易物品
+        const tradeItems = document.querySelectorAll('.trade-item');
+        
+        // 附魔选项
+        const enchantmentOptions = document.querySelectorAll('.enchantment-option');
+        
+        // 锻造选项
+        const smithingOptions = document.querySelectorAll('.smithing-option');
+        
+        // 许愿池物品
+        const wishingWellItems = document.querySelectorAll('.wishing-well-item');
+        
+        // 铁砧物品
+        const anvilItems = document.querySelectorAll('.anvil-item');
+        
+        // 图片资源
+        const images = {
+            player: 'https://p26-doubao-search-sign.byteimg.com/labis/0887f0fd03274c889fabc3c1b3c2bb0f~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099199&x-signature=PL1nINBzotrexNOqfDL4Z7BkyUc%3D',
+            zombie: 'https://p26-doubao-search-sign.byteimg.com/labis/8654bde73ed37969d3ca82231f9031d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099199&x-signature=PSXVWvsduhSO3x20%2BdYlldGAYKo%3D',
+            skeleton: 'https://p26-doubao-search-sign.byteimg.com/labis/31dde5758194b43d3bf6144e489286de~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099199&x-signature=MnQLk8Eh9cgya70Q9TeayOyxDEI%3D',
+            spider: 'https://p26-doubao-search-sign.byteimg.com/labis/5e7831231cbacf04d0d9472b1989918d~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099199&x-signature=gmqN9A8T77Q0gKIEXWFfE%2B38Y%2Fw%3D',
+            villager: 'https://p26-doubao-search-sign.byteimg.com/labis/28d347c6d3cef2464260b5dd44f0b660~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099199&x-signature=9nKiyIxk9dOytpO%2FQ7XEOQuF9sM%3D',
+            wooden_sword: 'https://p3-doubao-search-sign.byteimg.com/labis/d7503deee36e33ee74650e4dc83a7305~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=segSZhK4yiKdjdHmy2nfKIWnrOs%3D',
+            stone_sword: 'https://p3-doubao-search-sign.byteimg.com/labis/71ca78ee667738780d1611de06118a2d~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=QBzr5sLJyFlkjdO3vpRUBpGsn8E%3D',
+            iron_sword: 'https://p3-doubao-search-sign.byteimg.com/labis/672a735ec4384d6c025a5b7928cb62c6~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=nwqvxwX7ALzr4OMwkrx96SccWtU%3D',
+            diamond_sword: 'https://p11-doubao-search-sign.byteimg.com/labis/cf5faefdc391d3773bb43c232e448fa7~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=Bm%2FJ%2Fb7w26qSESJFNsPKq4R58IQ%3D',
+            netherite_sword: 'https://p3-doubao-search-sign.byteimg.com/labis/a260563b9487e2012d7cc1442a3ba100~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=%2BcYuXINTUzcqYtmcYWb5Ptp%2FFyc%3D',
+            bread: 'https://p11-doubao-search-sign.byteimg.com/labis/0fb3ccfc8e940d5b2c7d0eff8458fe6a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=7z0Ap2S4qxCiTrf6MnJP2IQxeGE%3D',
+            apple: 'https://p11-doubao-search-sign.byteimg.com/labis/26996b279e1500c07df885b43434fd1a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=wLRyxHe6XDOFbL7yFrEv8S8xs8c%3D',
+            emerald: 'https://p11-doubao-search-sign.byteimg.com/labis/0fb3ccfc8e940d5b2c7d0eff8458fe6a~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763099209&x-signature=7z0Ap2S4qxCiTrf6MnJP2IQxeGE%3D',
+            coin: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/fa868b80612b4b8a91d1e92a31954f91~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507261&x-signature=lnLhmM4tl7QGg48bjBOUAWsqNag%3D',
+            village: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/0bda416e2da24072a9baf4f85c8513dc~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507250&x-signature=66FlcnB5JmYj54wZqRvnx5dZRK4%3D',
+            enchantment_table: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D',
+            anvil: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D',
+            smithing_table: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D',
+            wishing_well: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/14561de2b2a04b8a92cafe491586a8f3~tplv-a9rns2rl98-image.image?rcl=20250915134459E7D418EF402E6AF6E255&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760507258&x-signature=8Z1g3Tru4rqOv0wxJUNFrUVp%2BhM%3D'
+        };
+        
+        // 加载图片
+        const loadedImages = {};
+        let imagesLoaded = 0;
+        const totalImages = Object.keys(images).length;
+        
+        function loadImages() {
+            for (const key in images) {
+                const img = new Image();
+                img.src = images[key];
+                img.onload = function() {
+                    imagesLoaded++;
+                    if (imagesLoaded === totalImages) {
+                        console.log('All images loaded');
+                        initGame();
+                    }
+                };
+                loadedImages[key] = img;
+            }
+        }
+        
+        // 初始化游戏
+        function initGame() {
+            // 创建村民
+            createVillagers();
+            
+            // 创建建筑
+            createBuildings();
+            
+            // 更新UI
+            updateUI();
+            
+            // 开始游戏循环
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 创建村民
+        function createVillagers() {
+            villagers = [];
+            const villageCenterX = GAME_WIDTH / 2;
+            const villageCenterY = GAME_HEIGHT / 2;
+            
+            for (let i = 0; i < INITIAL_VILLAGERS; i++) {
+                const angle = (i / INITIAL_VILLAGERS) * Math.PI * 2;
+                const distance = 100 + Math.random() * 50;
+                const x = villageCenterX + Math.cos(angle) * distance;
+                const y = villageCenterY + Math.sin(angle) * distance;
+                
+                villagers.push({
+                    x: x,
+                    y: y,
+                    width: 32,
+                    height: 32,
+                    health: VILLAGER_HEALTH,
+                    maxHealth: VILLAGER_HEALTH,
+                    target: null,
+                    state: 'wandering', // wandering, fleeing, fighting
+                    wanderTime: 0,
+                    wanderDirection: { x: Math.random() - 0.5, y: Math.random() - 0.5 },
+                    speed: 1
+                });
+            }
+        }
+        
+        // 创建建筑
+        function createBuildings() {
+            buildings = [
+                {
+                    x: GAME_WIDTH / 2 - 150,
+                    y: GAME_HEIGHT / 2 - 100,
+                    width: 64,
+                    height: 64,
+                    type: 'enchantment_table',
+                    name: '附魔台'
+                },
+                {
+                    x: GAME_WIDTH / 2 + 100,
+                    y: GAME_HEIGHT / 2 - 50,
+                    width: 64,
+                    height: 64,
+                    type: 'anvil',
+                    name: '铁砧'
+                },
+                {
+                    x: GAME_WIDTH / 2 - 100,
+                    y: GAME_HEIGHT / 2 + 100,
+                    width: 64,
+                    height: 64,
+                    type: 'smithing_table',
+                    name: '锻造台'
+                },
+                {
+                    x: GAME_WIDTH / 2 + 150,
+                    y: GAME_HEIGHT / 2 + 100,
+                    width: 64,
+                    height: 64,
+                    type: 'wishing_well',
+                    name: '许愿池'
+                }
+            ];
+        }
+        
+        // 游戏循环
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            // 清除画布
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            
+            // 绘制背景
+            drawBackground();
+            
+            if (gameRunning && !gameOver) {
+                // 更新游戏状态
+                updateGame(deltaTime);
+                
+                // 检查游戏结束条件
+                checkGameOver();
+            }
+            
+            // 绘制游戏对象
+            drawGameObjects();
+            
+            // 继续游戏循环
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 绘制背景
+        function drawBackground() {
+            // 绘制草地
+            ctx.fillStyle = '#7cbb69';
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            
+            // 绘制村庄中心
+            ctx.fillStyle = '#d9b38c';
+            ctx.fillRect(GAME_WIDTH / 2 - 100, GAME_HEIGHT / 2 - 100, 200, 200);
+            
+            // 绘制山洞
+            ctx.fillStyle = '#5a5a5a';
+            ctx.beginPath();
+            ctx.arc(GAME_WIDTH - 100, GAME_HEIGHT - 100, 80, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#3a3a3a';
+            ctx.beginPath();
+            ctx.arc(GAME_WIDTH - 100, GAME_HEIGHT - 100, 60, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // 更新游戏状态
+        function updateGame(deltaTime) {
+            // 更新玩家
+            updatePlayer(deltaTime);
+            
+            // 更新村民
+            updateVillagers(deltaTime);
+            
+            // 更新怪物
+            updateMonsters(deltaTime);
+            
+            // 更新物品
+            updateItems(deltaTime);
+            
+            // 更新投射物
+            updateProjectiles(deltaTime);
+            
+            // 检查碰撞
+            checkCollisions();
+            
+            // 处理波次
+            handleWaves(deltaTime);
+        }
+        
+        // 更新玩家
+        function updatePlayer(deltaTime) {
+            // 移动玩家
+            if (keys.w) player.y -= PLAYER_SPEED;
+            if (keys.s) player.y += PLAYER_SPEED;
+            if (keys.a) {
+                player.x -= PLAYER_SPEED;
+                player.facing = 'left';
+            }
+            if (keys.d) {
+                player.x += PLAYER_SPEED;
+                player.facing = 'right';
+            }
+            
+            // 限制玩家在画布内
+            player.x = Math.max(player.width / 2, Math.min(GAME_WIDTH - player.width / 2, player.x));
+            player.y = Math.max(player.height / 2, Math.min(GAME_HEIGHT - player.height / 2, player.y));
+        }
+        
+        // 更新村民
+        function updateVillagers(deltaTime) {
+            for (let i = 0; i < villagers.length; i++) {
+                const villager = villagers[i];
+                
+                // 检查是否有怪物接近
+                const nearbyMonsters = getNearbyMonsters(villager.x, villager.y, 100);
+                
+                if (nearbyMonsters.length > 0) {
+                    // 如果有怪物接近，村民逃跑
+                    villager.state = 'fleeing';
+                    
+                    // 找到最近的怪物
+                    const closestMonster = nearbyMonsters.sort((a, b) => {
+                        const distA = distance(villager.x, villager.y, a.x, a.y);
+                        const distB = distance(villager.x, villager.y, b.x, b.y);
+                        return distA - distB;
+                    })[0];
+                    
+                    // 向远离怪物的方向逃跑
+                    const dx = villager.x - closestMonster.x;
+                    const dy = villager.y - closestMonster.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist > 0) {
+                        villager.x += (dx / dist) * villager.speed;
+                        villager.y += (dy / dist) * villager.speed;
+                    }
+                } else {
+                    // 如果没有怪物，村民随机游荡
+                    villager.state = 'wandering';
+                    
+                    villager.wanderTime += deltaTime;
+                    
+                    if (villager.wanderTime > 2000) {
+                        // 每2秒改变一次游荡方向
+                        villager.wanderDirection = { x: Math.random() - 0.5, y: Math.random() - 0.5 };
+                        villager.wanderTime = 0;
+                    }
+                    
+                    // 向游荡方向移动
+                    villager.x += villager.wanderDirection.x * villager.speed;
+                    villager.y += villager.wanderDirection.y * villager.speed;
+                    
+                    // 限制村民在村庄附近
+                    const villageCenterX = GAME_WIDTH / 2;
+                    const villageCenterY = GAME_HEIGHT / 2;
+                    const distanceFromCenter = distance(villager.x, villager.y, villageCenterX, villageCenterY);
+                    
+                    if (distanceFromCenter > 150) {
+                        // 如果村民离开村庄太远，向中心移动
+                        const dx = villageCenterX - villager.x;
+                        const dy = villageCenterY - villager.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist > 0) {
+                            villager.x += (dx / dist) * villager.speed;
+                            villager.y += (dy / dist) * villager.speed;
+                        }
+                    }
+                }
+                
+                // 限制村民在画布内
+                villager.x = Math.max(villager.width / 2, Math.min(GAME_WIDTH - villager.width / 2, villager.x));
+                villager.y = Math.max(villager.height / 2, Math.min(GAME_HEIGHT - villager.height / 2, villager.y));
+            }
+        }
+        
+        // 更新怪物
+        function updateMonsters(deltaTime) {
+            for (let i = monsters.length - 1; i >= 0; i--) {
+                const monster = monsters[i];
+                
+                // 寻找目标
+                if (!monster.target) {
+                    // 优先攻击村民
+                    const nearbyVillagers = getNearbyVillagers(monster.x, monster.y, 200);
+                    
+                    if (nearbyVillagers.length > 0) {
+                        // 找到最近的村民
+                        monster.target = nearbyVillagers.sort((a, b) => {
+                            const distA = distance(monster.x, monster.y, a.x, a.y);
+                            const distB = distance(monster.x, monster.y, b.x, b.y);
+                            return distA - distB;
+                        })[0];
+                    } else {
+                        // 如果没有村民，攻击玩家
+                        monster.target = player;
+                    }
+                }
+                
+                // 向目标移动
+                if (monster.target) {
+                    const dx = monster.target.x - monster.x;
+                    const dy = monster.target.y - monster.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist > monster.width) {
+                        // 如果离目标足够远，继续移动
+                        monster.x += (dx / dist) * monster.speed;
+                        monster.y += (dy / dist) * monster.speed;
+                    } else {
+                        // 如果足够近，攻击目标
+                        if (monster.attackCooldown <= 0) {
+                            attackTarget(monster, monster.target);
+                            monster.attackCooldown = monster.attackDelay;
+                        } else {
+                            monster.attackCooldown -= deltaTime;
+                        }
+                    }
+                }
+                
+                // 限制怪物在画布内
+                monster.x = Math.max(monster.width / 2, Math.min(GAME_WIDTH - monster.width / 2, monster.x));
+                monster.y = Math.max(monster.height / 2, Math.min(GAME_HEIGHT - monster.height / 2, monster.y));
+                
+                // 检查怪物是否死亡
+                if (monster.health <= 0) {
+                    // 怪物死亡，掉落物品和硬币
+                    dropLoot(monster.x, monster.y);
+                    
+                    // 增加杀死怪物计数
+                    monstersKilled++;
+                    
+                    // 移除怪物
+                    monsters.splice(i, 1);
+                }
+            }
+        }
+        
+        // 更新物品
+        function updateItems(deltaTime) {
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                
+                // 物品闪烁效果
+                item.flashTime += deltaTime;
+                if (item.flashTime > 500) {
+                    item.visible = !item.visible;
+                    item.flashTime = 0;
+                }
+                
+                // 物品过期
+                item.lifeTime += deltaTime;
+                if (item.lifeTime > 10000) { // 10秒后消失
+                    items.splice(i, 1);
+                }
+            }
+        }
+        
+        // 更新投射物
+        function updateProjectiles(deltaTime) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const projectile = projectiles[i];
+                
+                // 移动投射物
+                projectile.x += projectile.dx;
+                projectile.y += projectile.dy;
+                
+                // 检查投射物是否超出屏幕
+                if (projectile.x < 0 || projectile.x > GAME_WIDTH || projectile.y < 0 || projectile.y > GAME_HEIGHT) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+                
+                // 检查投射物是否命中怪物
+                for (let j = monsters.length - 1; j >= 0; j--) {
+                    const monster = monsters[j];
+                    
+                    if (checkCollision(projectile, monster)) {
+                        // 命中怪物，造成伤害
+                        monster.health -= projectile.damage;
+                        
+                        // 添加伤害文本
+                        addDamageText(monster.x, monster.y, projectile.damage);
+                        
+                        // 移除投射物
+                        projectiles.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // 检查碰撞
+        function checkCollisions() {
+            // 检查玩家与物品的碰撞
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                
+                if (checkCollision(player, item)) {
+                    // 玩家拾取物品
+                    collectItem(item);
+                    items.splice(i, 1);
+                }
+            }
+            
+            // 检查玩家与建筑的碰撞
+            for (const building of buildings) {
+                if (checkCollision(player, building)) {
+                    // 显示建筑提示
+                    showTooltip(building.x, building.y - 30, building.name);
+                }
+            }
+            
+            // 检查玩家与村民的碰撞
+            for (const villager of villagers) {
+                if (checkCollision(player, villager)) {
+                    // 显示村民提示
+                    showTooltip(villager.x, villager.y - 30, '村民 (按T交易)');
+                }
+            }
+        }
+        
+        // 处理波次
+        function handleWaves(deltaTime) {
+            if (monsters.length === 0) {
+                // 如果当前波次的怪物都被消灭，开始倒计时到下一波
+                nextWaveTime -= deltaTime;
+                
+                const secondsLeft = Math.max(0, Math.floor(nextWaveTime / 1000));
+                nextWave.textContent = `下一波: ${secondsLeft}秒`;
+                
+                if (nextWaveTime <= 0) {
+                    // 开始下一波
+                    startNextWave();
+                    nextWaveTime = WAVE_INTERVAL;
+                }
+            } else {
+                // 更新怪物计数
+                mobsText.textContent = `怪物: ${monstersKilled}/${monstersSpawned}`;
+            }
+        }
+        
+        // 开始下一波
+        function startNextWave() {
+            currentWave++;
+            waveNumber.textContent = `波次: ${currentWave}`;
+            
+            // 增加难度
+            const difficulty = Math.pow(DIFFICULTY_SCALE, currentWave - 1);
+            const monstersToSpawn = Math.floor(MONSTERS_PER_WAVE * difficulty);
+            
+            // 生成怪物
+            spawnMonsters(monstersToSpawn, difficulty);
+            
+            // 更新怪物计数
+            monstersSpawned += monstersToSpawn;
+            monstersKilled = 0;
+            mobsText.textContent = `怪物: ${monstersKilled}/${monstersSpawned}`;
+        }
+        
+        // 生成怪物
+        function spawnMonsters(count, difficulty) {
+            for (let i = 0; i < count; i++) {
+                // 在山洞附近生成怪物
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 30;
+                const x = GAME_WIDTH - 100 + Math.cos(angle) * distance;
+                const y = GAME_HEIGHT - 100 + Math.sin(angle) * distance;
+                
+                // 随机选择怪物类型
+                const monsterTypes = ['zombie', 'skeleton', 'spider'];
+                const monsterType = monsterTypes[Math.floor(Math.random() * monsterTypes.length)];
+                
+                // 根据怪物类型设置属性
+                let health, speed, damage, attackDelay;
+                
+                switch (monsterType) {
+                    case 'zombie':
+                        health = Math.floor(MONSTER_HEALTH * difficulty * 1.2);
+                        speed = MONSTER_SPEED * 0.8;
+                        damage = Math.floor(MONSTER_DAMAGE * difficulty * 1.1);
+                        attackDelay = 1000;
+                        break;
+                    case 'skeleton':
+                        health = Math.floor(MONSTER_HEALTH * difficulty);
+                        speed = MONSTER_SPEED;
+                        damage = Math.floor(MONSTER_DAMAGE * difficulty);
+                        attackDelay = 1500;
+                        break;
+                    case 'spider':
+                        health = Math.floor(MONSTER_HEALTH * difficulty * 0.8);
+                        speed = MONSTER_SPEED * 1.5;
+                        damage = Math.floor(MONSTER_DAMAGE * difficulty * 0.9);
+                        attackDelay = 800;
+                        break;
+                }
+                
+                // 创建怪物
+                monsters.push({
+                    x: x,
+                    y: y,
+                    width: 32,
+                    height: 32,
+                    type: monsterType,
+                    health: health,
+                    maxHealth: health,
+                    speed: speed,
+                    damage: damage,
+                    attackCooldown: 0,
+                    attackDelay: attackDelay,
+                    target: null
+                });
+            }
+        }
+        
+        // 攻击目标
+        function attackTarget(attacker, target) {
+            // 计算伤害
+            let damage = attacker.damage;
+            
+            // 如果目标是玩家，考虑防御
+            if (target === player) {
+                damage = Math.max(1, damage - player.defense);
+                player.health -= damage;
+                
+                // 更新UI
+                updateUI();
+                
+                // 添加伤害文本
+                addDamageText(target.x, target.y, damage);
+                
+                // 检查玩家是否死亡
+                if (player.health <= 0) {
+                    gameOver = true;
+                    showGameOver();
+                }
+            } else if (target.health !== undefined) {
+                // 如果目标是村民或其他有生命值的实体
+                target.health -= damage;
+                
+                // 添加伤害文本
+                addDamageText(target.x, target.y, damage);
+                
+                // 检查村民是否死亡
+                if (target.health <= 0 && target === villagers.find(v => v === target)) {
+                    villagersAlive--;
+                    villagers = villagers.filter(v => v !== target);
+                    
+                    // 更新UI
+                    updateUI();
+                }
+            }
+        }
+        
+        // 玩家攻击
+        function playerAttack() {
+            if (!gameRunning || gameOver) return;
+            
+            // 获取当前选中的物品
+            const selectedItem = player.inventory[player.selectedItem];
+            
+            if (!selectedItem) return;
+            
+            // 检查是否是武器
+            if (selectedItem.attack) {
+                // 消耗武器耐久度
+                selectedItem.durability--;
+                
+                // 检查武器是否损坏
+                if (selectedItem.durability <= 0) {
+                    // 移除损坏的武器
+                    player.inventory.splice(player.selectedItem, 1);
+                    
+                    // 如果还有其他物品，选择下一个物品
+                    if (player.inventory.length > 0) {
+                        player.selectedItem = Math.min(player.selectedItem, player.inventory.length - 1);
+                    } else {
+                        player.selectedItem = -1;
+                    }
+                    
+                    // 更新UI
+                    updateInventory();
+                    return;
+                }
+                
+                // 更新UI
+                updateInventory();
+                
+                // 计算攻击范围
+                const attackRange = 50;
+                const attackWidth = 30;
+                
+                // 根据玩家朝向确定攻击区域
+                let attackX, attackY;
+                
+                if (player.facing === 'right') {
+                    attackX = player.x + player.width / 2;
+                    attackY = player.y;
+                } else {
+                    attackX = player.x - player.width / 2;
+                    attackY = player.y;
+                }
+                
+                // 检查是否有怪物在攻击范围内
+                for (const monster of monsters) {
+                    const dist = distance(player.x, player.y, monster.x, monster.y);
+                    
+                    if (dist <= attackRange) {
+                        // 计算怪物是否在攻击方向上
+                        const dx = monster.x - player.x;
+                        const dotProduct = dx * (player.facing === 'right' ? 1 : -1);
+                        
+                        if (dotProduct > 0) {
+                            // 计算伤害
+                            let damage = selectedItem.attack + player.attack;
+                            
+                            // 应用伤害
+                            monster.health -= damage;
+                            
+                            // 添加伤害文本
+                            addDamageText(monster.x, monster.y, damage);
+                            
+                            // 击退效果
+                            const knockbackForce = 5;
+                            monster.x += (player.facing === 'right' ? knockbackForce : -knockbackForce);
+                        }
+                    }
+                }
+            } else if (selectedItem.heal) {
+                // 如果是食物，使用食物恢复生命值
+                if (player.health < player.maxHealth) {
+                    // 恢复生命值
+                    player.health = Math.min(player.maxHealth, player.health + selectedItem.heal);
+                    
+                    // 消耗食物
+                    selectedItem.count--;
+                    
+                    // 如果食物用完，移除物品
+                    if (selectedItem.count <= 0) {
+                        player.inventory.splice(player.selectedItem, 1);
+                        
+                        // 如果还有其他物品，选择下一个物品
+                        if (player.inventory.length > 0) {
+                            player.selectedItem = Math.min(player.selectedItem, player.inventory.length - 1);
+                        } else {
+                            player.selectedItem = -1;
+                        }
+                    }
+                    
+                    // 更新UI
+                    updateUI();
+                    updateInventory();
+                }
+            }
+        }
+        
+        // 掉落战利品
+        function dropLoot(x, y) {
+            // 掉落硬币
+            const coinAmount = Math.floor(Math.random() * 5) + 1;
+            coins += coinAmount;
+            
+            // 添加硬币文本
+            addCoinText(x, y, coinAmount);
+            
+            // 随机掉落物品
+            const lootChance = Math.random();
+            
+            if (lootChance < 0.3) {
+                // 30% 几率掉落食物
+                const itemType = Math.random() < 0.5 ? 'bread' : 'apple';
+                const count = Math.floor(Math.random() * 3) + 1;
+                
+                items.push({
+                    x: x,
+                    y: y,
+                    width: 24,
+                    height: 24,
+                    type: itemType,
+                    count: count,
+                    lifeTime: 0,
+                    flashTime: 0,
+                    visible: true
+                });
+            } else if (lootChance < 0.4) {
+                // 10% 几率掉落绿宝石
+                items.push({
+                    x: x,
+                    y: y,
+                    width: 24,
+                    height: 24,
+                    type: 'emerald',
+                    count: 1,
+                    lifeTime: 0,
+                    flashTime: 0,
+                    visible: true
+                });
+            } else if (lootChance < 0.45) {
+                // 5% 几率掉落武器
+                const weaponTypes = ['wooden_sword', 'stone_sword', 'iron_sword'];
+                const weaponType = weaponTypes[Math.floor(Math.random() * weaponTypes.length)];
+                
+                items.push({
+                    x: x,
+                    y: y,
+                    width: 24,
+                    height: 24,
+                    type: weaponType,
+                    count: 1,
+                    lifeTime: 0,
+                    flashTime: 0,
+                    visible: true
+                });
+            }
+        }
+        
+        // 收集物品
+        function collectItem(item) {
+            // 检查物品类型
+            if (item.type === 'coin') {
+                // 添加硬币
+                coins += item.count;
+            } else {
+                // 检查玩家是否已有该物品
+                const existingItem = player.inventory.find(i => i.id === item.type);
+                
+                if (existingItem) {
+                    // 如果已有该物品，增加数量
+                    existingItem.count += item.count;
+                } else {
+                    // 否则添加新物品
+                    let newItem;
+                    
+                    switch (item.type) {
+                        case 'wooden_sword':
+                            newItem = {
+                                id: 'wooden_sword',
+                                name: '木剑',
+                                count: 1,
+                                attack: 5,
+                                durability: 60,
+                                maxDurability: 60
+                            };
+                            break;
+                        case 'stone_sword':
+                            newItem = {
+                                id: 'stone_sword',
+                                name: '石剑',
+                                count: 1,
+                                attack: 6,
+                                durability: 132,
+                                maxDurability: 132
+                            };
+                            break;
+                        case 'iron_sword':
+                            newItem = {
+                                id: 'iron_sword',
+                                name: '铁剑',
+                                count: 1,
+                                attack: 7,
+                                durability: 251,
+                                maxDurability: 251
+                            };
+                            break;
+                        case 'diamond_sword':
+                            newItem = {
+                                id: 'diamond_sword',
+                                name: '钻石剑',
+                                count: 1,
+                                attack: 8,
+                                durability: 1561,
+                                maxDurability: 1561
+                            };
+                            break;
+                        case 'netherite_sword':
+                            newItem = {
+                                id: 'netherite_sword',
+                                name: '下界合金剑',
+                                count: 1,
+                                attack: 9,
+                                durability: 2031,
+                                maxDurability: 2031
+                            };
+                            break;
+                        case 'bread':
+                            newItem = {
+                                id: 'bread',
+                                name: '面包',
+                                count: item.count,
+                                heal: 5
+                            };
+                            break;
+                        case 'apple':
+                            newItem = {
+                                id: 'apple',
+                                name: '苹果',
+                                count: item.count,
+                                heal: 4
+                            };
+                            break;
+                        case 'emerald':
+                            newItem = {
+                                id: 'emerald',
+                                name: '绿宝石',
+                                count: item.count
+                            };
+                            break;
+                    }
+                    
+                    if (newItem) {
+                        player.inventory.push(newItem);
+                    }
+                }
+            }
+            
+            // 更新UI
+            updateUI();
+            updateInventory();
+        }
+        
+        // 添加伤害文本
+        function addDamageText(x, y, damage) {
+            // 创建伤害文本
+            const damageText = {
+                x: x,
+                y: y,
+                text: `-${damage}`,
+                color: '#ff4444',
+                fontSize: 16,
+                lifeTime: 0,
+                maxLifeTime: 1000
+            };
+            
+            // 添加到游戏对象
+            if (!window.damageTexts) window.damageTexts = [];
+            window.damageTexts.push(damageText);
+        }
+        
+        // 添加硬币文本
+        function addCoinText(x, y, amount) {
+            // 创建硬币文本
+            const coinText = {
+                x: x,
+                y: y,
+                text: `+${amount}`,
+                color: 'gold',
+                fontSize: 16,
+                lifeTime: 0,
+                maxLifeTime: 1000
+            };
+            
+            // 添加到游戏对象
+            if (!window.coinTexts) window.coinTexts = [];
+            window.coinTexts.push(coinText);
+        }
+        
+        // 显示工具提示
+        function showTooltip(x, y, text) {
+            gameTooltip.textContent = text;
+            gameTooltip.style.left = `${x}px`;
+            gameTooltip.style.top = `${y}px`;
+            gameTooltip.style.display = 'block';
+            
+            // 清除之前的定时器
+            if (window.tooltipTimer) {
+                clearTimeout(window.tooltipTimer);
+            }
+            
+            // 设置定时器隐藏工具提示
+            window.tooltipTimer = setTimeout(() => {
+                gameTooltip.style.display = 'none';
+            }, 2000);
+        }
+        
+        // 绘制游戏对象
+        function drawGameObjects() {
+            // 绘制建筑
+            drawBuildings();
+            
+            // 绘制村民
+            drawVillagers();
+            
+            // 绘制怪物
+            drawMonsters();
+            
+            // 绘制物品
+            drawItems();
+            
+            // 绘制投射物
+            drawProjectiles();
+            
+            // 绘制玩家
+            drawPlayer();
+            
+            // 绘制伤害文本
+            drawDamageTexts();
+            
+            // 绘制硬币文本
+            drawCoinTexts();
+        }
+        
+        // 绘制建筑
+        function drawBuildings() {
+            for (const building of buildings) {
+                ctx.drawImage(
+                    loadedImages[building.type],
+                    building.x - building.width / 2,
+                    building.y - building.height / 2,
+                    building.width,
+                    building.height
+                );
+            }
+        }
+        
+        // 绘制村民
+        function drawVillagers() {
+            for (const villager of villagers) {
+                ctx.drawImage(
+                    loadedImages.villager,
+                    villager.x - villager.width / 2,
+                    villager.y - villager.height / 2,
+                    villager.width,
+                    villager.height
+                );
+                
+                // 绘制生命值条
+                drawHealthBar(villager);
+            }
+        }
+        
+        // 绘制怪物
+        function drawMonsters() {
+            for (const monster of monsters) {
+                ctx.drawImage(
+                    loadedImages[monster.type],
+                    monster.x - monster.width / 2,
+                    monster.y - monster.height / 2,
+                    monster.width,
+                    monster.height
+                );
+                
+                // 绘制生命值条
+                drawHealthBar(monster);
+            }
+        }
+        
+        // 绘制物品
+        function drawItems() {
+            for (const item of items) {
+                if (item.visible) {
+                    ctx.drawImage(
+                        loadedImages[item.type],
+                        item.x - item.width / 2,
+                        item.y - item.height / 2,
+                        item.width,
+                        item.height
+                    );
+                }
+            }
+        }
+        
+        // 绘制投射物
+        function drawProjectiles() {
+            for (const projectile of projectiles) {
+                ctx.fillStyle = projectile.color;
+                ctx.beginPath();
+                ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        // 绘制玩家
+        function drawPlayer() {
+            ctx.drawImage(
+                loadedImages.player,
+                player.x - player.width / 2,
+                player.y - player.height / 2,
+                player.width,
+                player.height
+            );
+            
+            // 绘制生命值条
+            drawHealthBar(player);
+        }
+        
+        // 绘制生命值条
+        function drawHealthBar(entity) {
+            const barWidth = entity.width;
+            const barHeight = 4;
+            const barX = entity.x - barWidth / 2;
+            const barY = entity.y - entity.height / 2 - 10;
+            
+            // 绘制背景
+            ctx.fillStyle = '#333';
+            ctx.fillRect(barX, barY, barWidth, barHeight);
+            
+            // 绘制生命值
+            const healthPercent = entity.health / entity.maxHealth;
+            ctx.fillStyle = healthPercent > 0.5 ? '#4CAF50' : healthPercent > 0.25 ? '#FFC107' : '#F44336';
+            ctx.fillRect(barX, barY, barWidth * healthPercent, barHeight);
+        }
+        
+        // 绘制伤害文本
+        function drawDamageTexts() {
+            if (!window.damageTexts) return;
+            
+            for (let i = window.damageTexts.length - 1; i >= 0; i--) {
+                const text = window.damageTexts[i];
+                
+                ctx.fillStyle = text.color;
+                ctx.font = `${text.fontSize}px Minecraft`;
+                ctx.textAlign = 'center';
+                ctx.fillText(text.text, text.x, text.y - text.lifeTime / 50);
+                
+                // 更新生命周期
+                text.lifeTime += 16;
+                
+                // 移除过期文本
+                if (text.lifeTime > text.maxLifeTime) {
+                    window.damageTexts.splice(i, 1);
+                }
+            }
+        }
+        
+        // 绘制硬币文本
+        function drawCoinTexts() {
+            if (!window.coinTexts) return;
+            
+            for (let i = window.coinTexts.length - 1; i >= 0; i--) {
+                const text = window.coinTexts[i];
+                
+                ctx.fillStyle = text.color;
+                ctx.font = `${text.fontSize}px Minecraft`;
+                ctx.textAlign = 'center';
+                ctx.fillText(text.text, text.x, text.y - text.lifeTime / 50);
+                
+                // 更新生命周期
+                text.lifeTime += 16;
+                
+                // 移除过期文本
+                if (text.lifeTime > text.maxLifeTime) {
+                    window.coinTexts.splice(i, 1);
+                }
+            }
+        }
+        
+        // 更新UI
+        function updateUI() {
+            // 更新生命值
+            const healthPercent = player.health / player.maxHealth;
+            healthFill.style.width = `${healthPercent * 100}%`;
+            healthText.textContent = `${player.health}/${player.maxHealth}`;
+            
+            // 更新硬币
+            coinsText.textContent = coins;
+            
+            // 更新村民数量
+            villagersText.textContent = `村民: ${villagersAlive}`;
+            
+            // 更新物品栏
+            updateInventory();
+        }
+        
+        // 更新物品栏
+        function updateInventory() {
+            // 清空物品栏
+            for (let i = 0; i < inventorySlots.length; i++) {
+                const slot = inventorySlots[i];
+                slot.innerHTML = '';
+                slot.classList.remove('active');
+            }
+            
+            // 填充物品栏
+            for (let i = 0; i < player.inventory.length && i < inventorySlots.length; i++) {
+                const item = player.inventory[i];
+                const slot = inventorySlots[i];
+                
+                // 创建物品图片
+                const img = document.createElement('img');
+                img.src = loadedImages[item.id].src;
+                img.alt = item.name;
+                img.classList.add('inventory-item', 'pixelated');
+                slot.appendChild(img);
+                
+                // 添加物品数量
+                if (item.count > 1 || (item.durability !== undefined && item.durability < item.maxDurability)) {
+                    const countSpan = document.createElement('span');
+                    countSpan.classList.add('item-count');
+                    
+                    if (item.durability !== undefined) {
+                        // 如果是武器，显示耐久度
+                        countSpan.textContent = `${item.durability}/${item.maxDurability}`;
+                    } else {
+                        // 否则显示数量
+                        countSpan.textContent = item.count;
+                    }
+                    
+                    slot.appendChild(countSpan);
+                }
+                
+                // 标记选中的物品
+                if (i === player.selectedItem) {
+                    slot.classList.add('active');
+                }
+            }
+        }
+        
+        // 检查游戏结束条件
+        function checkGameOver() {
+            if (villagersAlive <= 0) {
+                gameOver = true;
+                showGameOver();
+            }
+        }
+        
+        // 显示游戏结束菜单
+        function showGameOver() {
+            gameRunning = false;
+            gameOverMenu.style.display = 'block';
+            finalScore.textContent = coins;
+            wavesSurvived.textContent = currentWave - 1;
+        }
+        
+        // 开始游戏
+        function startGame() {
+            // 重置游戏状态
+            gameRunning = true;
+            gameOver = false;
+            currentWave = 1;
+            monstersKilled = 0;
+            monstersSpawned = 0;
+            villagersAlive = INITIAL_VILLAGERS;
+            coins = 0;
+            playerHealth = PLAYER_HEALTH;
+            playerMaxHealth = PLAYER_HEALTH;
+            nextWaveTime = WAVE_INTERVAL;
+            
+            // 重置玩家
+            player = {
+                x: GAME_WIDTH / 2,
+                y: GAME_HEIGHT / 2,
+                width: 32,
+                height: 32,
+                health: playerHealth,
+                maxHealth: playerMaxHealth,
+                attack: 5,
+                defense: 0,
+                facing: 'right',
+                inventory: [
+                    { id: 'wooden_sword', name: '木剑', count: 1, attack: 5, durability: 60, maxDurability: 60 },
+                    { id: 'bread', name: '面包', count: 5, heal: 5 }
+                ],
+                selectedItem: 0
+            };
+            
+            // 清空游戏对象
+            monsters = [];
+            villagers = [];
+            items = [];
+            projectiles = [];
+            if (window.damageTexts) window.damageTexts = [];
+            if (window.coinTexts) window.coinTexts = [];
+            
+            // 创建村民
+            createVillagers();
+            
+            // 创建建筑
+            createBuildings();
+            
+            // 更新UI
+            updateUI();
+            
+            // 隐藏菜单
+            mainMenu.style.display = 'none';
+            gameOverMenu.style.display = 'none';
+            
+            // 开始第一波
+            startNextWave();
+        }
+        
+        // 获取附近的怪物
+        function getNearbyMonsters(x, y, radius) {
+            return monsters.filter(monster => {
+                const dist = distance(x, y, monster.x, monster.y);
+                return dist <= radius;
+            });
+        }
+        
+        // 获取附近的村民
+        function getNearbyVillagers(x, y, radius) {
+            return villagers.filter(villager => {
+                const dist = distance(x, y, villager.x, villager.y);
+                return dist <= radius;
+            });
+        }
+        
+        // 计算两点之间的距离
+        function distance(x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+        
+        // 检查碰撞
+        function checkCollision(a, b) {
+            return (
+                a.x < b.x + b.width &&
+                a.x + a.width > b.x &&
+                a.y < b.y + b.height &&
+                a.y + a.height > b.y
+            );
+        }
+        
+        // 事件监听器
+        window.addEventListener('keydown', (e) => {
+            if (e.key in keys) {
+                keys[e.key] = true;
+            }
+            
+            // 攻击
+            if (e.key === ' ' || e.key === 'Enter') {
+                playerAttack();
+            }
+            
+            // 切换物品
+            if (e.key >= '1' && e.key <= '9') {
+                const slotIndex = parseInt(e.key) - 1;
+                if (slotIndex < player.inventory.length) {
+                    player.selectedItem = slotIndex;
+                    updateInventory();
+                }
+            }
+            
+            // 交易
+            if (e.key === 't' || e.key === 'T') {
+                // 检查玩家是否在村民附近
+                const nearbyVillagers = getNearbyVillagers(player.x, player.y, 50);
+                
+                if (nearbyVillagers.length > 0) {
+                    // 显示交易界面
+                    tradingModal.style.display = 'block';
+                }
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (e.key in keys) {
+                keys[e.key] = false;
+            }
+        });
+        
+        // 鼠标点击攻击
+        canvas.addEventListener('click', () => {
+            playerAttack();
+        });
+        
+        // 物品栏点击事件
+        for (let i = 0; i < inventorySlots.length; i++) {
+            inventorySlots[i].addEventListener('click', () => {
+                if (i < player.inventory.length) {
+                    player.selectedItem = i;
+                    updateInventory();
+                }
+            });
+        }
+        
+        // 菜单按钮事件
+        startGameBtn.addEventListener('click', startGame);
+        restartGameBtn.addEventListener('click', startGame);
+        backToMainBtn.addEventListener('click', () => {
+            gameOverMenu.style.display = 'none';
+            mainMenu.style.display = 'block';
+        });
+        
+        // 模态框关闭按钮事件
+        for (const button of modalCloseButtons) {
+            button.addEventListener('click', () => {
+                button.closest('.modal').style.display = 'none';
+            });
+        }
+        
+        // 交易物品点击事件
+        for (const item of tradeItems) {
+            item.addEventListener('click', () => {
+                // 获取物品价格
+                const costText = item.querySelector('.trade-cost').textContent;
+                const cost = parseInt(costText.replace(/[^0-9]/g, ''));
+                
+                // 检查是否有足够的硬币
+                if (coins >= cost) {
+                    // 扣除硬币
+                    coins -= cost;
+                    
+                    // 获取物品类型
+                    const img = item.querySelector('img');
+                    const itemType = img.alt.toLowerCase().replace(/\s/g, '_');
+                    
+                    // 添加物品到玩家 inventory
+                    let newItem;
+                    
+                    switch (itemType) {
+                        case '木剑':
+                            newItem = {
+                                id: 'wooden_sword',
+                                name: '木剑',
+                                count: 1,
+                                attack: 5,
+                                durability: 60,
+                                maxDurability: 60
+                            };
+                            break;
+                        case '石剑':
+                            newItem = {
+                                id: 'stone_sword',
+                                name: '石剑',
+                                count: 1,
+                                attack: 6,
+                                durability: 132,
+                                maxDurability: 132
+                            };
+                            break;
+                        case '铁剑':
+                            newItem = {
+                                id: 'iron_sword',
+                                name: '铁剑',
+                                count: 1,
+                                attack: 7,
+                                durability: 251,
+                                maxDurability: 251
+                            };
+                            break;
+                        case '钻石剑':
+                            newItem = {
+                                id: 'diamond_sword',
+                                name: '钻石剑',
+                                count: 1,
+                                attack: 8,
+                                durability: 1561,
+                                maxDurability: 1561
+                            };
+                            break;
+                        case '面包':
+                            newItem = {
+                                id: 'bread',
+                                name: '面包',
+                                count: 5,
+                                heal: 5
+                            };
+                            break;
+                        case '苹果':
+                            newItem = {
+                                id: 'apple',
+                                name: '苹果',
+                                count: 3,
+                                heal: 4
+                            };
+                            break;
+                    }
+                    
+                    if (newItem) {
+                        // 检查玩家是否已有该物品
+                        const existingItem = player.inventory.find(i => i.id === newItem.id);
+                        
+                        if (existingItem) {
+                            // 如果已有该物品，增加数量
+                            existingItem.count += newItem.count;
+                        } else {
+                            // 否则添加新物品
+                            player.inventory.push(newItem);
+                        }
+                    }
+                    
+                    // 更新UI
+                    updateUI();
+                    
+                    // 关闭交易界面
+                    tradingModal.style.display = 'none';
+                } else {
+                    // 显示提示信息
+                    alert('硬币不足！');
+                }
+            });
+        }
+        
+        // 附魔选项点击事件
+        for (const option of enchantmentOptions) {
+            option.addEventListener('click', () => {
+                // 获取附魔消耗
+                const costText = option.querySelector('.enchantment-cost').textContent;
+                const cost = parseInt(costText.replace(/[^0-9]/g, ''));
+                
+                // 检查是否有足够的硬币
+                if (coins >= cost) {
+                    // 检查是否有选中的武器
+                    const selectedItem = player.inventory[player.selectedItem];
+                    
+                    if (selectedItem && selectedItem.attack) {
+                        // 扣除硬币
+                        coins -= cost;
+                        
+                        // 获取附魔名称
+                        const enchantmentName = option.querySelector('.enchantment-name').textContent;
+                        
+                        // 应用附魔效果
+                        switch (enchantmentName) {
+                            case '锋利':
+                                selectedItem.attack += 2;
+                                break;
+                            case '耐久':
+                                selectedItem.maxDurability *= 1.5;
+                                selectedItem.durability = selectedItem.maxDurability;
+                                break;
+                            case '击退':
+                                // 击退效果在攻击时处理
+                                selectedItem.knockback = true;
+                                break;
+                        }
+                        
+                        // 更新UI
+                        updateUI();
+                        
+                        // 关闭附魔界面
+                        enchantmentModal.style.display = 'none';
+                    } else {
+                        // 显示提示信息
+                        alert('请先选择一把武器！');
+                    }
+                } else {
+                    // 显示提示信息
+                    alert('硬币不足！');
+                }
+            });
+        }
+        
+        // 锻造选项点击事件
+        for (const option of smithingOptions) {
+            option.addEventListener('click', () => {
+                // 获取升级消耗
+                const costElement = option.querySelector('.smithing-material i.fa-coins');
+                const cost = parseInt(costElement.nextSibling.textContent);
+                
+                // 检查是否有足够的硬币
+                if (coins >= cost) {
+                    // 检查是否有选中的武器
+                    const selectedItem = player.inventory[player.selectedItem];
+                    
+                    if (selectedItem && selectedItem.attack) {
+                        // 获取升级信息
+                        const upgradeText = option.querySelector('div:nth-child(2)').textContent;
+                        const [fromItem, toItem] = upgradeText.split(' → ');
+                        
+                        // 检查是否有对应的武器
+                        if (selectedItem.name === fromItem) {
+                            // 扣除硬币
+                            coins -= cost;
+                            
+                            // 移除旧武器
+                            player.inventory.splice(player.selectedItem, 1);
+                            
+                            // 添加新武器
+                            let newItem;
+                            
+                            switch (toItem) {
+                                case '铁剑':
+                                    newItem = {
+                                        id: 'iron_sword',
+                                        name: '铁剑',
+                                        count: 1,
+                                        attack: 7,
+                                        durability: 251,
+                                        maxDurability: 251
+                                    };
+                                    break;
+                                case '钻石剑':
+                                    newItem = {
+                                        id: 'diamond_sword',
+                                        name: '钻石剑',
+                                        count: 1,
+                                        attack: 8,
+                                        durability: 1561,
+                                        maxDurability: 1561
+                                    };
+                                    break;
+                                case '下界合金剑':
+                                    newItem = {
+                                        id: 'netherite_sword',
+                                        name: '下界合金剑',
+                                        count: 1,
+                                        attack: 9,
+                                        durability: 2031,
+                                        maxDurability: 2031
+                                    };
+                                    break;
+                            }
+                            
+                            if (newItem) {
+                                player.inventory.push(newItem);
+                                player.selectedItem = player.inventory.length - 1;
+                            }
+                            
+                            // 更新UI
+                            updateUI();
+                            
+                            // 关闭锻造界面
+                            smithingModal.style.display = 'none';
+                        } else {
+                            // 显示提示信息
+                            alert(`需要一把${fromItem}！`);
+                        }
+                    } else {
+                        // 显示提示信息
+                        alert('请先选择一把武器！');
+                    }
+                } else {
+                    // 显示提示信息
+                    alert('硬币不足！');
+                }
+            });
+        }
+        
+        // 许愿池物品点击事件
+        for (const item of wishingWellItems) {
+            item.addEventListener('click', () => {
+                // 获取物品类型
+                const itemType = item.querySelector('img').alt.toLowerCase().replace(/\s/g, '_');
+                
+                // 检查玩家是否有该物品
+                const existingItem = player.inventory.find(i => i.id === itemType);
+                
+                if (existingItem) {
+                    // 移除物品
+                    player.inventory = player.inventory.filter(i => i.id !== itemType);
+                    
+                    // 提升最大生命值
+                    player.maxHealth += 5;
+                    player.health = player.maxHealth;
+                    
+                    // 更新UI
+                    updateUI();
+                    
+                    // 显示结果
+                    document.getElementById('currentMaxHealth').textContent = player.maxHealth;
+                    document.getElementById('newMaxHealth').textContent = player.maxHealth;
+                    document.getElementById('wishingWellResult').style.display = 'block';
+                    
+                    // 关闭许愿池界面
+                    setTimeout(() => {
+                        wishingWellModal.style.display = 'none';
+                        document.getElementById('wishingWellResult').style.display = 'none';
+                    }, 2000);
+                } else {
+                    // 显示提示信息
+                    alert('你没有该物品！');
+                }
+            });
+        }
+        
+        // 铁砧物品点击事件
+        for (const item of anvilItems) {
+            item.addEventListener('click', () => {
+                // 获取物品类型
+                const itemType = item.querySelector('img').alt.toLowerCase().replace(/\s/g, '_');
+                
+                // 检查玩家是否有该物品
+                const existingItem = player.inventory.find(i => i.id === itemType);
+                
+                if (existingItem && existingItem.durability !== undefined) {
+                    // 检查物品是否需要修复
+                    if (existingItem.durability < existingItem.maxDurability) {
+                        // 计算修复成本
+                        const repairCost = Math.floor((existingItem.maxDurability - existingItem.durability) / 10);
+                        
+                        // 检查是否有足够的硬币
+                        if (coins >= repairCost) {
+                            // 扣除硬币
+                            coins -= repairCost;
+                            
+                            // 修复物品
+                            existingItem.durability = existingItem.maxDurability;
+                            
+                            // 更新UI
+                            updateUI();
+                            
+                            // 显示结果
+                            document.getElementById('repairCost').textContent = repairCost;
+                            document.getElementById('anvilResult').style.display = 'block';
+                            
+                            // 关闭铁砧界面
+                            setTimeout(() => {
+                                anvilModal.style.display = 'none';
+                                document.getElementById('anvilResult').style.display = 'none';
+                            }, 2000);
+                        } else {
+                            // 显示提示信息
+                            alert('硬币不足！');
+                        }
+                    } else {
+                        // 显示提示信息
+                        alert('该物品不需要修复！');
+                    }
+                } else {
+                    // 显示提示信息
+                    alert('你没有该物品！');
+                }
+            });
+        }
+        
+        // 建筑点击事件
+        canvas.addEventListener('click', (e) => {
+            if (!gameRunning || gameOver) return;
+            
+            // 获取点击位置
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // 检查是否点击了建筑
+            for (const building of buildings) {
+                if (
+                    x >= building.x - building.width / 2 &&
+                    x <= building.x + building.width / 2 &&
+                    y >= building.y - building.height / 2 &&
+                    y <= building.y + building.height / 2
+                ) {
+                    // 显示对应的界面
+                    switch (building.type) {
+                        case 'enchantment_table':
+                            enchantmentModal.style.display = 'block';
+                            break;
+                        case 'anvil':
+                            anvilModal.style.display = 'block';
+                            break;
+                        case 'smithing_table':
+                            smithingModal.style.display = 'block';
+                            break;
+                        case 'wishing_well':
+                            wishingWellModal.style.display = 'block';
+                            document.getElementById('currentMaxHealth').textContent = player.maxHealth;
+                            break;
+                    }
+                }
+            }
+        });
+        
+        // 加载图片
+        loadImages();
+    </script>
+</body>
+</html>
